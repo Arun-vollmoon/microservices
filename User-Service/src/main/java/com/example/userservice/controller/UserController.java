@@ -1,18 +1,20 @@
 package com.example.userservice.controller;
 
 import com.example.userservice.dto.UserResponse;
+import com.example.userservice.dto.LoginRequest;
+import com.example.userservice.dto.AuthResponse;
 import com.example.userservice.entity.UserEntity;
 import com.example.userservice.service.UserService;
-import jakarta.ws.rs.DELETE;
-import org.apache.catalina.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 @RestController
 @RequestMapping("/users")
+@SecurityRequirement(name = "bearerAuth")
 public class UserController {
     @Autowired
     private UserService userService;

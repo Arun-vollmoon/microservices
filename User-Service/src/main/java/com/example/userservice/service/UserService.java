@@ -2,6 +2,8 @@ package com.example.userservice.service;
 
 import com.example.userservice.dto.AccountDTO;
 import com.example.userservice.dto.UserResponse;
+import com.example.userservice.dto.LoginRequest;
+import com.example.userservice.dto.AuthResponse;
 import com.example.userservice.entity.UserEntity;
 import com.example.userservice.fegin.AccountClient;
 import com.example.userservice.repository.UserRepository;
@@ -12,6 +14,8 @@ import io.github.resilience4j.retry.annotation.Retry;
 import io.github.resilience4j.timelimiter.annotation.TimeLimiter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import com.example.userservice.security.JwtService;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -27,9 +31,27 @@ public class UserService {
     private AccountClient accountClient;
     @Autowired
     private UserRepository userRepository;
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+    @Autowired
+    private JwtService jwtService;
 
     public UserEntity createUser(UserEntity user) {
+        if (userRepository.findByEmail(user.getEmail()).isPresent()) {
+            throw new IllegalArgumentException("Email is already registered");
+        }
+        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        user.setRole("USER");
         return userRepository.save(user);
+    }
+
+    public AuthResponse login(LoginRequest request) {
+        UserEntity user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new IllegalArgumentException("Invalid email or password"));
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new IllegalArgumentException("Invalid email or password");
+        }
+        return new AuthResponse(jwtService.generateToken(user), "Bearer", user.getUserId(), user.getRole());
     }
 
     public List<UserEntity> getAllUser() {
@@ -134,7 +156,9 @@ public UserResponse getDetails(Long userId) {
         user.setFirstName(User.getFirstName());
         user.setLastName(User.getLastName());
         user.setEmail(User.getEmail());
-        user.setPassword(User.getPassword());
+        if (User.getPassword() != null && !User.getPassword().isBlank()) {
+            user.setPassword(passwordEncoder.encode(User.getPassword()));
+        }
         return userRepository.save(user);
     }
 
