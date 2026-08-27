@@ -14,7 +14,7 @@ public class GatewayConfig {
         return builder.routes()
 
                 .route("user-service", route -> route
-                        .path("/users/**")
+                        .path("/users/**","/auth/**")
                         .uri("lb://USER-SERVICE"))
 
                 .route("account-service", route -> route
